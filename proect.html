@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Notes Generator</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; min-width: 200px; }
+        button { padding: 12px 25px; background-color: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        button:hover { background-color: #2980b9; }
+        #output { margin-top: 30px; display: none; }
+        .note-section { border-left: 4px solid #3498db; padding-left: 15px; margin-bottom: 25px; }
+        h2 { color: #2980b9; margin-top: 0; }
+        .key-points { background: #ecf0f1; padding: 15px; border-radius: 8px; }
+        .key-points ul { padding-left: 20px; }
+        .loading { text-align: center; display: none; color: #7f8c8d; font-style: italic; }
+        .source-tag { font-size: 0.8em; color: #95a5a6; text-transform: uppercase; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📚 Smart Notes Generator</h1>
+    <p style="text-align:center; color: #666;">Enter a subject and topic to generate detailed study notes.</p>
+
+    <div class="input-group">
+        <input type="text" id="subject" placeholder="e.g., Science">
+        <input type="text" id="topic" placeholder="e.g., Photosynthesis">
+        <button onclick="generateNotes()">Generate Notes</button>
+    </div>
+
+    <div id="loading" class="loading">Searching global libraries... Please wait...</div>
+
+    <div id="output">
+        <div class="note-section">
+            <span class="source-tag">Source: Wikipedia</span>
+            <h2 id="wiki-title"></h2>
+            <p id="wiki-content"></p>
+        </div>
+
+        <div class="note-section">
+            <span class="source-tag">Source: Google Books Insight</span>
+            <h2>Key Academic Concepts</h2>
+            <div id="book-content" class="key-points"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function generateNotes() {
+    const subject = document.getElementById('subject').value;
+    const topic = document.getElementById('topic').value;
+    const loading = document.getElementById('loading');
+    const output = document.getElementById('output');
+
+    if (!topic) {
+        alert("Please enter a topic!");
+        return;
+    }
+
+    loading.style.display = 'block';
+    output.style.display = 'none';
+
+    try {
+        // 1. Fetch from Wikipedia
+        const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`;
+        const wikiRes = await fetch(wikiUrl);
+        const wikiData = await wikiRes.json();
+
+        if (wikiData.extract) {
+            document.getElementById('wiki-title').innerText = wikiData.title;
+            document.getElementById('wiki-content').innerText = wikiData.extract;
+        } else {
+            document.getElementById('wiki-content').innerText = "No detailed Wikipedia summary found for this exact topic.";
+        }
+
+        // 2. Fetch from Google Books
+        const booksUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(topic + " " + subject)}&maxResults=3`;
+        const booksRes = await fetch(booksUrl);
+        const booksData = await booksRes.json();
+
+        let bookHTML = "<ul>";
+        if (booksData.items && booksData.items.length > 0) {
+            booksData.items.forEach(book => {
+                const desc = book.volumeInfo.description ? book.volumeInfo.description.substring(0, 300) + "..." : "No detailed description available.";
+                bookHTML += `<li><strong>${book.volumeInfo.title}:</strong> ${desc}</li>`;
+            });
+        } else {
+            bookHTML += "<li>No specific book references found for this topic.</li>";
+        }
+        bookHTML += "</ul>";
+        document.getElementById('book-content').innerHTML = bookHTML;
+
+        loading.style.display = 'none';
+        output.style.display = 'block';
+
+    } catch (error) {
+        console.error(error);
+        alert("Error fetching data. Please check your connection.");
+        loading.style.display = 'none';
+    }
+}
+</script>
+
+</body>
+</html>
